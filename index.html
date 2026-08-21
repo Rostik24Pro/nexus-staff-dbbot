@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arizona RP — Панель Модерации</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 15px; margin-bottom: 25px; }
+    h1 { color: #38bdf8; margin: 0; font-size: 24px; }
+    table { width: 100%; border-collapse: collapse; background-color: #1e293b; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background-color: #334155; color: #94a3b8; text-transform: uppercase; font-size: 12px; letter-spacing: 0.05em; }
+    tr:hover { background-color: #273549; }
+    .user-cell { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; display: inline-block; }
+    .badge-level { background-color: #0284c7; color: white; }
+    .badge-warn { background-color: #ef4444; color: white; }
+    .badge-coins { background-color: #eab308; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Arizona RP | Discord Staff Panel</h1>
+      <div>Статус БД: <span id="db-status" style="color: #22c55e;">Подключено</span></div>
+    </div>
+
+    <h2>Список Модерации</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Модератор</th>
+          <th>Уровень</th>
+          <th>Сообщения</th>
+          <th>Баны</th>
+          <th>Выговоры</th>
+          <th>Баллы</th>
+        </tr>
+      </thead>
+      <tbody id="moderators-list">
+        <tr><td colspan="6" style="text-align: center;">Загрузка данных...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://bjyjmoitccpjhkvvujgd.supabase.co";
+    const SUPABASE_KEY = "Sb_publishable_-AX_AX-7nRRpNrsaVLEGOg_InktsiBF";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadModerators() {
+      const { data, error } = await supabaseClient.from('moderators').select('*');
+      const tbody = document.getElementById('moderators-list');
+      
+      if (error) {
+        console.error(error);
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #ef4444;">Ошибка загрузки данных из базы</td></tr>';
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Нет зарегистрированных модераторов в базе</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.map(mod => `
+        <tr>
+          <td>
+            <div class="user-cell">
+              <img class="avatar" src="${mod.avatar_url || 'https://cdn.discordapp.com/embed/avatars/0.png'}" alt="avatar">
+              <b>${mod.username}</b>
+            </div>
+          </td>
+          <td><span class="badge badge-level">LVL ${mod.level || 1}</span></td>
+          <td>${mod.messages_count || 0}</td>
+          <td>${mod.bans || 0}</td>
+          <td><span class="badge badge-warn">${mod.reprimands || 0}/3</span></td>
+          <td><span class="badge badge-coins">🪙 ${mod.coins || 0}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    loadModerators();
+  </script>
+</body>
+</html>
